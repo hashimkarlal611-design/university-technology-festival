@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # University Technology Festival — CSC336 P22 (MERN)
 
 MongoDB + Express + React + Node app for a three-day university technology festival.
@@ -54,3 +55,7 @@ Festival: *University Technology Festival 2027*, 20–22 Jan 2027. Clock: 05 Jan
 - Open: WEBDEV1 (Workshop), ROBO22, DATA7 (Competition)
 - Upcoming: CLOUD3, UIUX5 (Workshop), HACK48 (Competition)
 - Draft: SEC9
+=======
+# university-technology-festival
+University Technology Festival MERN Application
+>>>>>>> 2aae2b4bdc09944d29b1ac9dc5a38bf6e6397486
