@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import express from 'express';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 import { createApp } from './server/app.js';
@@ -47,7 +48,8 @@ async function connectDB() {
   }
 }
 
-const app = createApp({
+const app = express();
+app.use(createApp({
   before: async (_req, res, next) => {
     try {
       await connectDB();
@@ -57,6 +59,5 @@ const app = createApp({
       res.status(503).json({ error: 'Database connection failed.' });
     }
   },
-});
-
+}));
 export default app;
