@@ -64,8 +64,9 @@ const requireRole = (...roles) => (req, _res, next) => {
 const sign = (u) => jwt.sign({ sub: String(u._id), role: u.role }, JWT_SECRET, { expiresIn: '7d' });
 
 // ---------- app ----------
-export function createApp() {
+export function createApp({ before } = {}) {
   const app = express();
+  if (before) app.use(before);
   app.use(express.json({ limit: '100kb' }));
   app.use('/api', authenticate);
 
@@ -308,7 +309,7 @@ export function createApp() {
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
 
   // ----- client (production build) -----
-  const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'client', 'dist');
+  const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
   if (fs.existsSync(dist)) {
     app.use(express.static(dist));
     app.get('*', (_req, res) => res.sendFile(path.join(dist, 'index.html')));

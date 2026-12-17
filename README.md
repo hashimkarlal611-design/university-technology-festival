@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # University Technology Festival — CSC336 P22 (MERN)
 
 MongoDB + Express + React + Node app for a three-day university technology festival.
@@ -34,20 +33,20 @@ Pakistan time (UTC+05:00), one-minute precision. Profile ID **P22**: max capacit
 ```bash
 cp .env.example .env        # fill in MongoDB URI, secrets and passwords
 npm install
-npm run build               # builds the React client into client/dist
+npm run build               # builds the React client into public/
 npm run seed                # demo festival, 2 organizers, 8 published events + 1 draft
 npm start                   # http://localhost:5000
 npm test                    # unit tests for the festival rules
 ```
 For live client development: `npm run dev` in one terminal and `npm run dev --prefix client` in another (Vite proxies `/api`).
 
-## Deploy (HTTPS) — Render + MongoDB Atlas
-1. Create a free MongoDB Atlas cluster, a database user, and allow network access `0.0.0.0/0`. Copy the connection string.
-2. Push this folder to `main` of a **private** GitHub repository (`.env` is git-ignored).
-3. On Render: New → Web Service → connect the repo. Build: `npm install && npm run build`. Start: `npm start`.
-4. Environment variables: `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`.
-5. Seed once from your machine with the same `MONGODB_URI` in `.env`: `npm run seed` (use `npm run seed -- --reset` to start over).
-6. Open the `https://…onrender.com` URL in a fresh/incognito browser and test every role.
+## Deploy (HTTPS) — Vercel + MongoDB Atlas
+1. Create a MongoDB Atlas cluster and database user. Configure Atlas network access so Vercel can connect, and keep the database password private.
+2. Push this project to the `main` branch of a private GitHub repository. The `.env` file is git-ignored.
+3. Import the repository in Vercel. Set the Root Directory to this project folder, Framework Preset to **Express** (or **Other** if Express is unavailable), and Build Command to `npm run build`. Leave Output Directory override off and blank.
+4. Add `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` to Vercel's Production Environment Variables. `ADMIN_NAME` is optional.
+5. Seed the production database once from your machine using the same `MONGODB_URI` and seed credentials in `.env`: `npm run seed`. The seed script creates the demo festival, admin and organizer accounts, and events. `npm run seed -- --reset` replaces existing festival data and deletes non-admin users.
+6. Deploy, then test the HTTPS URL in a fresh browser, including direct refreshes on Events and role-specific pages.
 
 ## Seeded demo data
 Festival: *University Technology Festival 2027*, 20–22 Jan 2027. Clock: 05 Jan 2027 12:00 PKT (15 days before).
@@ -55,7 +54,3 @@ Festival: *University Technology Festival 2027*, 20–22 Jan 2027. Clock: 05 Jan
 - Open: WEBDEV1 (Workshop), ROBO22, DATA7 (Competition)
 - Upcoming: CLOUD3, UIUX5 (Workshop), HACK48 (Competition)
 - Draft: SEC9
-=======
-# university-technology-festival
-University Technology Festival MERN Application
->>>>>>> 2aae2b4bdc09944d29b1ac9dc5a38bf6e6397486
