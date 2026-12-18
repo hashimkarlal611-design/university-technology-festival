@@ -127,6 +127,7 @@ export default function ManageEvents() {
                     <td data-label="State"><StateBadge state={e.state} /></td>
                     <td data-label="Actions" className="row-actions">
                       <button className="small secondary" onClick={() => { setParam('edit', e.code); window.scrollTo(0, 0); }}>Edit</button>
+                      <Link className="btn small secondary" to={`/organizer/events/${e.code}/entries`}>Entries</Link>
                       {e.published
                         ? <button className="small" onClick={() => act(e.code, 'unpublish')}>Unpublish</button>
                         : <button className="small" onClick={() => act(e.code, 'publish')}>Publish</button>}

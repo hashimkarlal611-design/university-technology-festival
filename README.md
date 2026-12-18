@@ -3,7 +3,16 @@
 MongoDB + Express + React + Node app for a three-day university technology festival.
 Pakistan time (UTC+05:00), one-minute precision. Profile ID **P22**: max capacity 26 entries, max fee PKR 5,500.
 
-## Views (11, each with its own URL — refresh keeps the view)
+# Admin and Organization Email And Passward
+# Administrator account created on first start
+ADMIN_EMAIL=admin@festival.test
+ADMIN_PASSWORD=passward123
+# Used only by "npm run seed"
+ORG1_EMAIL=organizer1@festival.test
+ORG2_EMAIL=organizer2@festival.test
+SEED_PASSWORD=pass123
+
+## Views (16, each with its own URL — refresh keeps the view)
 
 | # | View | URL | Access |
 |---|------|-----|--------|
@@ -18,8 +27,23 @@ Pakistan time (UTC+05:00), one-minute precision. Profile ID **P22**: max capacit
 | 09 | Manage Events | `/organizer/events?q=&edit=` | Organizer |
 | 10 | Admin Dashboard | `/admin` | Admin |
 | 11 | Users | `/admin/users?q=&role=` | Admin |
+| 12 | My Teams | `/participant/teams?event=` | Participant |
+| 13 | Invitations | `/participant/invitations` | Participant |
+| 14 | My Entries | `/participant/entries` | Participant |
+| 15 | Notices | `/participant/notices` | Participant |
+| 16 | Organizer Entries | `/organizer/events/:code/entries` | Organizer (own events only) |
 
-## Rules implemented (server-side, see `server/rules.js`)
+## Task 2 rules implemented (server-side, see `server/task2.js`)
+- Workshops are individual entries and competitions are team entries. Each entry occupies one place. Event views show occupancy, vacancies, queue size and the signed-in participant's status.
+- A participant may hold at most 3 confirmed entries across the festival. A team confirmation counts for every member. Waiting uses no allowance and is allowed at the limit, but a request for an available place is declined if anyone on the entry is at the limit.
+- Captains form named teams of 3 to 5 accepted members for entry, invite registered participants by email, and revoke outstanding invitations. One team per participant per competition.
+- Confirmation or waiting locks the roster and captaincy and expires outstanding invitations. Withdrawal unlocks the team. Duplicate submissions do not create a second active entry.
+- Waiting priority is division B, then C, then A, using the entrant's or recorded captain's division, then exact submission order. Blocked entries keep their position.
+- After withdrawal, eligible waiting entries are settled across open events by lowest entry fee, then event code as text.
+- Entry history, invitation history, organizer claims with blocking members, and dated notices with persistent read/unread state are included.
+- Advancing the festival clock past a closing time expires waiting entries and outstanding invitations for that event, unlocks waiting teams, and leaves confirmations standing. Every crossed closing time is processed.
+
+## Task 1 rules implemented (server-side, see `server/rules.js`)
 - Festival: title, first date, initial clock. Spans 3 consecutive days. Clock only advances to a later date/time. Dates lock permanently at first publication. Date changes that would invalidate existing events are rejected.
 - Events: unique immutable code `[A-Z0-9]+`, nonblank title/description, Workshop/Competition, capacity 1–26, fee 0–5,500 whole rupees, opening < closing < 00:00 on first festival date.
 - New events are drafts; only the owner edits/publishes/unpublishes; publish/unpublish only before opening; after opening only title/description editable; only drafts may be rescheduled.
@@ -47,6 +71,7 @@ For live client development: `npm run dev` in one terminal and `npm run dev --pr
 4. Add `MONGODB_URI`, `JWT_SECRET`, `ADMIN_EMAIL`, and `ADMIN_PASSWORD` to Vercel's Production Environment Variables. `ADMIN_NAME` is optional.
 5. Seed the production database once from your machine using the same `MONGODB_URI` and seed credentials in `.env`: `npm run seed`. The seed script creates the demo festival, admin and organizer accounts, and events. `npm run seed -- --reset` replaces existing festival data and deletes non-admin users.
 6. Deploy, then test the HTTPS URL in a fresh browser, including direct refreshes on Events and role-specific pages.
+7. Leave at least one workshop and one competition open. Submit the live URL, repository URL, commit ID, and dedicated administrator, organizer and participant access privately. Keep all credentials out of GitHub.
 
 ## Seeded demo data
 Festival: *University Technology Festival 2027*, 20–22 Jan 2027. Clock: 05 Jan 2027 12:00 PKT (15 days before).

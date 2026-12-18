@@ -6,7 +6,7 @@
 import 'dotenv/config';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
-import { User, Festival, Event } from '../server/models.js';
+import { User, Festival, Event, Team, Invitation, Entry, Notice, Counter, GlobalLock } from '../server/models.js';
 import { fromPkt, validateEventFields, workshopConflict, eventState, toPkt } from '../server/rules.js';
 
 const {
@@ -43,7 +43,11 @@ if (await Festival.exists({})) {
     console.error('A festival already exists. Re-run with "npm run seed -- --reset" to replace the demo data.');
     process.exit(1);
   }
-  await Promise.all([Festival.deleteMany({}), Event.deleteMany({}), User.deleteMany({ role: { $ne: 'admin' } })]);
+  await Promise.all([
+      Festival.deleteMany({}), Event.deleteMany({}), User.deleteMany({ role: { $ne: 'admin' } }),
+      Team.deleteMany({}), Invitation.deleteMany({}), Entry.deleteMany({}), Notice.deleteMany({}),
+      Counter.deleteMany({}), GlobalLock.deleteMany({}),
+    ]);
 }
 
 const hash = await bcrypt.hash(SEED_PASSWORD, 10);

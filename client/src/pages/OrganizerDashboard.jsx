@@ -22,6 +22,12 @@ export default function OrganizerDashboard() {
           <div className="card">
             <h2>My events</h2>
             <EventList items={data.items} empty="You have not created any events yet." />
+            {data.items.map((e) => (
+              <p key={e.code}>
+                <Link to={`/organizer/events/${e.code}/entries`}>View entries, queue and blocking members for {e.code}</Link>
+                <span className="muted"> · {e.occupancy ?? 0}/{e.capacity} occupied · {e.vacancies ?? e.capacity} vacancies · queue {e.queueSize ?? 0}</span>
+              </p>
+            ))}
           </div>
         </>
       )}

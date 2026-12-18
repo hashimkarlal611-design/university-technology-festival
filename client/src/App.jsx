@@ -12,6 +12,11 @@ import OrganizerDashboard from './pages/OrganizerDashboard.jsx';
 import ManageEvents from './pages/ManageEvents.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
 import Users from './pages/Users.jsx';
+import Teams from './pages/Teams.jsx';
+import Invitations from './pages/Invitations.jsx';
+import MyEntries from './pages/MyEntries.jsx';
+import Notices from './pages/Notices.jsx';
+import OrganizerEntries from './pages/OrganizerEntries.jsx';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
@@ -37,11 +42,23 @@ function Guard({ roles, children }) {
 function Menu() {
   const { user, signOut, theme, toggleTheme } = useAuth();
   const [open, setOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
   const location = useLocation();
   useEffect(() => setOpen(false), [location.pathname]);
+  useEffect(() => {
+    if (user?.role !== 'participant') { setUnread(0); return; }
+    api('/me/summary').then((d) => setUnread(d.unreadNotices || 0)).catch(() => {});
+  }, [user, location.pathname]);
   const links = [['/', 'Home'], ['/events', 'Events']];
   if (!user) links.push(['/signin', 'Sign In'], ['/register', 'Register']);
-  else if (user.role === 'participant') links.push(['/participant', 'Participant Dashboard'], ['/profile', 'My Profile']);
+  else if (user.role === 'participant') links.push(
+    ['/participant', 'Participant Dashboard'],
+    ['/participant/teams', 'My Teams'],
+    ['/participant/invitations', 'Invitations'],
+    ['/participant/entries', 'My Entries'],
+    ['/participant/notices', unread ? `Notices (${unread})` : 'Notices'],
+    ['/profile', 'My Profile']
+  );
   else if (user.role === 'organizer') links.push(['/organizer', 'Organizer Dashboard'], ['/organizer/events', 'Manage Events']);
   else if (user.role === 'admin') links.push(['/admin', 'Admin Dashboard'], ['/admin/users', 'Users']);
   else if (user.role === 'judge') links.push(['/profile', 'My Profile']);
@@ -117,9 +134,14 @@ export default function App() {
           <Route path="/signin" element={<SignIn />} />
           <Route path="/register" element={<Register />} />
           <Route path="/participant" element={<Guard roles={['participant']}><ParticipantDashboard /></Guard>} />
+          <Route path="/participant/teams" element={<Guard roles={['participant']}><Teams /></Guard>} />
+          <Route path="/participant/invitations" element={<Guard roles={['participant']}><Invitations /></Guard>} />
+          <Route path="/participant/entries" element={<Guard roles={['participant']}><MyEntries /></Guard>} />
+          <Route path="/participant/notices" element={<Guard roles={['participant']}><Notices /></Guard>} />
           <Route path="/profile" element={<Guard roles={['participant', 'judge']}><MyProfile /></Guard>} />
           <Route path="/organizer" element={<Guard roles={['organizer']}><OrganizerDashboard /></Guard>} />
           <Route path="/organizer/events" element={<Guard roles={['organizer']}><ManageEvents /></Guard>} />
+          <Route path="/organizer/events/:code/entries" element={<Guard roles={['organizer']}><OrganizerEntries /></Guard>} />
           <Route path="/admin" element={<Guard roles={['admin']}><AdminDashboard /></Guard>} />
           <Route path="/admin/users" element={<Guard roles={['admin']}><Users /></Guard>} />
           <Route path="*" element={<section className="card"><h1>Page not found</h1></section>} />

@@ -5,6 +5,7 @@ import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { User, Festival, Event } from './models.js';
+import { registerTask2Routes, addEventStats, processClosings, withTask2Lock } from './task2.js';
 import {
   fromPkt, toPkt, toMinute, isValidDateOnly, festivalStart, festivalDates, eventState,
   queryCatalog, nextDeadlines, workshopConflict, validateEventFields, FORMATS, STATES,
@@ -73,13 +74,15 @@ export function createApp({ before } = {}) {
   // ----- public -----
   app.get('/api/festival', wrap(async (_req, res) => res.json(festivalView(await getFestival()))));
 
-  app.get('/api/home', wrap(async (_req, res) => {
+  app.get('/api/home', wrap(async (req, res) => {
     const f = await getFestival();
     const events = await Event.find({ published: true }).populate('owner', 'name');
+    const deadlines = nextDeadlines(events, clockOf(f)).map((e) => eventView(e, clockOf(f)));
+    await addEventStats(deadlines, req.user);
     res.json({
       festival: festivalView(f),
       publishedCount: events.length,
-      nextDeadlines: nextDeadlines(events, clockOf(f)).map((e) => eventView(e, clockOf(f))),
+      nextDeadlines: deadlines,
     });
   }));
 
@@ -91,12 +94,15 @@ export function createApp({ before } = {}) {
     if (state && !STATES.includes(state)) fail(400, 'Unknown state.');
     const events = await Event.find({ published: true }).populate('owner', 'name');
     if (all === '1') {
-      // every match, unpaginated (used by the participant dashboard)
       const r = queryCatalog(events, clock, { q, format, state, sort, pageSize: Infinity });
-      return res.json({ total: r.total, items: r.items.map((e) => eventView(e, clock)) });
+      const items = r.items.map((e) => eventView(e, clock));
+      await addEventStats(items, req.user);
+      return res.json({ total: r.total, items });
     }
     const r = queryCatalog(events, clock, { q, format, state, sort, page });
-    res.json({ ...r, items: r.items.map((e) => eventView(e, clock)) });
+    const items = r.items.map((e) => eventView(e, clock));
+    await addEventStats(items, req.user);
+    res.json({ ...r, items });
   }));
 
   app.get('/api/events/:code', wrap(async (req, res) => {
@@ -107,7 +113,9 @@ export function createApp({ before } = {}) {
       const allowed = req.user && (req.user.role === 'admin' || String(ev.owner._id) === String(req.user._id));
       if (!allowed) fail(404, 'Event not found.');
     }
-    res.json(eventView(ev, clockOf(f)));
+    const view = eventView(ev, clockOf(f));
+    await addEventStats([view], req.user);
+    res.json(view);
   }));
 
   // ----- auth -----
@@ -181,8 +189,14 @@ export function createApp({ before } = {}) {
     const c = fromPkt(req.body?.clock);
     if (!c) fail(400, 'Select a valid date and time (YYYY-MM-DD HH:mm, Pakistan time).');
     if (c.getTime() <= f.clock.getTime()) fail(400, 'The festival clock can only advance to a later date and time.');
-    f.clock = c;
-    await f.save();
+    await withTask2Lock(async () => {
+      const latest = await getFestival();
+      if (c.getTime() <= latest.clock.getTime()) fail(400, 'The festival clock can only advance to a later date and time.');
+      latest.clock = c;
+      await latest.save();
+      await processClosings(c);
+      f = latest;
+    });
     res.json(festivalView(f));
   }));
 
@@ -232,7 +246,9 @@ export function createApp({ before } = {}) {
     all.forEach((e) => { counts[eventState(e, clock)]++; });
     const q = String(req.query.q || '').trim().toLowerCase();
     const items = q ? all.filter((e) => e.title.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)) : all;
-    res.json({ festival: festivalView(f), counts, total: all.length, items: items.map((e) => eventView(e, clock)) });
+    const views = items.map((e) => eventView(e, clock));
+    await addEventStats(views, req.user);
+    res.json({ festival: festivalView(f), counts, total: all.length, items: views });
   }));
 
   app.post('/api/organizer/events', requireRole('organizer'), wrap(async (req, res) => {
@@ -306,6 +322,8 @@ export function createApp({ before } = {}) {
     res.json(eventView(ev, clockOf(f)));
   }));
 
+  registerTask2Routes(app, { requireRole, fail, wrap, getFestival });
+
   app.use('/api', (_req, _res, next) => next(new HttpError(404, 'Not found.')));
 
   // ----- client (production build) -----
@@ -318,7 +336,7 @@ export function createApp({ before } = {}) {
   // ----- errors -----
   // eslint-disable-next-line no-unused-vars
   app.use((err, _req, res, _next) => {
-    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof HttpError || err?.status) return res.status(err.status).json({ error: err.message });
     if (err && err.code === 11000) return res.status(409).json({ error: 'That value is already in use.' });
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid request body.' });
     console.error(err);

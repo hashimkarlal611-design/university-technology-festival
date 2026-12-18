@@ -25,8 +25,8 @@ export default function Home() {
           </dl>
           <div className="actions">
             <Link className="btn" to="/events">Browse Events</Link>
-            {!user && <Link className="btn secondary" to="/register">Register</Link>}
-            {!user && <Link className="btn secondary" to="/signin">Sign In</Link>}
+            <Link className="btn secondary" to="/register">Register</Link>
+            <Link className="btn secondary" to="/signin">Sign In</Link>
           </div>
         </div>
       )}
@@ -40,7 +40,7 @@ export default function Home() {
               {data.nextDeadlines.map((e) => (
                 <li key={e.code}>
                   <Link to={`/events/${e.code}`}><strong>{e.code}</strong> — {e.title}</Link>
-                  <span>closes {fmt(e.closesAt)} <StateBadge state={e.state} /></span>
+                  <span>{e.vacancies ?? '—'} vacancies · queue {e.queueSize ?? '—'} · closes {fmt(e.closesAt)} <StateBadge state={e.state} /></span>
                 </li>
               ))}
             </ul>

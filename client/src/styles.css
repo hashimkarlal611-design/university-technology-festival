@@ -137,3 +137,16 @@ table.events { width: 100%; border-collapse: collapse; background: var(--card); 
   .events td { display: flex; justify-content: space-between; gap: .8rem; border: 0; padding: .35rem .3rem; }
   .events td::before { content: attr(data-label); font-weight: 600; color: var(--muted); font-size: .8rem; }
 }
+
+/* Task 2 */
+.badge.entry-confirmed, .badge.entry-accepted { background: #067647; }
+.badge.entry-waiting, .badge.entry-pending { background: #b54708; }
+.badge.entry-declined, .badge.entry-revoked { background: #b42318; }
+.badge.entry-withdrawn, .badge.entry-expired, .badge.entry-not_entered { background: #6b7280; }
+.plain-list { margin: .4rem 0 1rem; padding-left: 1.2rem; }
+.plain-list li { margin: .3rem 0; }
+.list-item { border-top: 1px solid var(--line); padding: .9rem 0; }
+.list-item:first-of-type { border-top: 0; }
+.notice-item.unread { border-color: var(--primary); }
+.btn.small { padding: .3rem .6rem; font-size: .85rem; }
+h3 { margin: 1rem 0 .4rem; font-size: 1rem; }
